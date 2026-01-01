@@ -1,7 +1,9 @@
 package com.microcoffee.order.controller;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,19 +15,25 @@ import com.microcoffee.order.repository.OrderRepository;
 
 import lombok.RequiredArgsConstructor;
 
-@RestController 
+@RestController
 @RequestMapping("/orders")
-@RequiredArgsConstructor 
+@RequiredArgsConstructor
 public class OrderController {
 
     private final OrderRepository orderRepository;
+    private final RabbitTemplate rabbitTemplate;
 
     @PostMapping
     public Order placeOrder(@RequestBody Order order) {
-        order.setOrderTime(java.time.LocalDateTime.now());
+        order.setOrderTime(LocalDateTime.now());
         order.setStatus("RECEIVED");
         
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+
+        // Send message to RabbitMQ
+        rabbitTemplate.convertAndSend("coffee-orders", "New Order ID: " + savedOrder.getId());
+
+        return savedOrder;
     }
 
     @GetMapping
