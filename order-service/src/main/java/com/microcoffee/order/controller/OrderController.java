@@ -30,9 +30,8 @@ public class OrderController {
         
         Order savedOrder = orderRepository.save(order);
 
-        // Send message to RabbitMQ
-        rabbitTemplate.convertAndSend("coffee-orders", "New Order ID: " + savedOrder.getId());
-
+        // Send only the ID as a string
+        rabbitTemplate.convertAndSend("coffee-orders", String.valueOf(savedOrder.getId()));
         return savedOrder;
     }
 
